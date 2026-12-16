@@ -20,7 +20,10 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 from datetime import datetime
 import os
-import pandas as pd
+try:
+    import pandas as pd
+except ImportError:
+    pd = None  # pandas not available, analysis features disabled
 import numpy as np
 import secrets
 import json
@@ -611,13 +614,27 @@ def admin_dashboard():
         return redirect(url_for('login'))
     
     admin = Admin.query.get(session['user_id'])
-    files_count = DataFile.query.filter_by(is_active=True).count()
-    users_count = User.query.filter_by(is_active=True).count()
-    recent_files = DataFile.query.filter_by(is_active=True).order_by(DataFile.uploaded_at.desc()).limit(5).all()
+    
+    # Fetch total and active counts
+    total_files = DataFile.query.count()
+    active_users = User.query.filter_by(is_active=True).count()
+    total_analyses = Analysis.query.count()
+    total_technical = TechnicalAnalysis.query.count()
+    
+    # Get all files ordered by date (most recent first)
+    recent_files = DataFile.query.order_by(DataFile.uploaded_at.desc()).limit(5).all()
+    
+    # Calculate sum of rows and columns processed
+    total_rows = db.session.query(db.func.sum(DataFile.rows_count)).scalar() or 0
+    total_cols = db.session.query(db.func.sum(DataFile.columns_count)).scalar() or 0
     
     stats = {
-        'files': files_count,
-        'users': users_count,
+        'files': total_files,
+        'users': active_users,
+        'analyses': total_analyses,
+        'technical': total_technical,
+        'total_rows': total_rows,
+        'total_cols': total_cols,
         'last_upload': recent_files[0].uploaded_at if recent_files else None
     }
     
@@ -1420,11 +1437,15 @@ def admin_view_analysis(analysis_id):
         analysis.data_file = DataFile.query.get(analysis.data_file_id)
     
     metrics = json.loads(analysis.metrics_json) if analysis.metrics_json else {}
+    analyzer_type = metrics.get('metadata', {}).get('analyzer_type')
     
     # Get all registered users for sharing (include both active and inactive for admin visibility)
     users = User.query.order_by(User.full_name).all()
     
-    return render_template('admin/view_analysis_paper.html', analysis=analysis, metrics=metrics, users=users)
+    if analyzer_type == 'paper_compliant':
+        return render_template('admin/view_analysis_paper.html', analysis=analysis, metrics=metrics, users=users)
+    else:
+        return render_template('admin/view_analysis.html', analysis=analysis, metrics=metrics, users=users, analyzer_type=analyzer_type)
 
 
 @app.route('/admin/publish/<int:analysis_id>', methods=['POST'])

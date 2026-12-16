@@ -1,674 +1,247 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register - Cognitive Analysis System</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <style>
-        body {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            padding: 2rem 0;
-        }
-        
-        .register-container {
-            width: 100%;
-            max-width: 500px;
-            padding: 2rem;
-        }
-        
-        .register-card {
-            background: white;
-            border-radius: 16px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            overflow: hidden;
-        }
-        
-        .register-header {
-            background: linear-gradient(90deg, #1e40af 0%, #7c3aed 100%);
-            color: white;
-            padding: 2.5rem 2rem;
-            text-align: center;
-        }
-        
-        .register-header h1 {
-            font-size: 2rem;
-            font-weight: 700;
-            margin-bottom: 0.5rem;
-        }
-        
-        .register-body {
-            padding: 2.5rem 2rem;
-        }
-        
-        .form-group {
-            margin-bottom: 1.5rem;
-        }
-        
-        .form-label {
-            font-weight: 600;
-            color: #374151;
-            margin-bottom: 0.5rem;
-            display: block;
-        }
-        
-        .form-control {
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            padding: 0.85rem 1rem;
-            font-size: 0.95rem;
-            transition: all 0.3s ease;
-        }
-        
-        .form-control:focus {
-            border-color: #1e40af;
-            box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.1);
-        }
-        
-        .btn-register {
-            width: 100%;
-            padding: 0.9rem;
-            background: linear-gradient(90deg, #1e40af 0%, #7c3aed 100%);
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.95rem;
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
-        
-        .btn-register:hover {
-            background: linear-gradient(90deg, #1e3a8a 0%, #6d28d9 100%);
-            transform: translateY(-2px);
-            box-shadow: 0 8px 16px rgba(30, 64, 175, 0.3);
-        }
-        
-        .register-footer {
-            text-align: center;
-            padding: 1.5rem 2rem;
-            background: #f9fafb;
-            border-top: 1px solid #e5e7eb;
-            color: #6b7280;
-            font-size: 0.9rem;
-        }
-        
-        .register-footer a {
-            color: #1e40af;
-            text-decoration: none;
-            font-weight: 600;
-        }
-        
-        .alert {
-            border: none;
-            border-radius: 8px;
-            border-left: 4px solid;
-            margin-bottom: 1.5rem;
-        }
-        
-        .alert-danger {
-            background-color: #fef2f2;
-            border-left-color: #dc2626;
-            color: #991b1b;
-        }
-
-        .error-message {
-            color: #dc2626;
-            font-size: 0.85rem;
-            margin-top: 0.25rem;
-            display: none;
-        }
-
-        .error-message.show {
-            display: block;
-        }
-
-        .form-control.is-invalid {
-            border-color: #dc2626;
-            background-color: #fef2f2;
-        }
-
-        .form-control.is-valid {
-            border-color: #16a34a;
-            background-color: #f0fdf4;
-        }
-
-        .password-strength {
-            margin-top: 0.5rem;
-            height: 4px;
-            background-color: #e5e7eb;
-            border-radius: 4px;
-            overflow: hidden;
-        }
-
-        .password-strength-bar {
-            height: 100%;
-            transition: all 0.3s ease;
-            width: 0%;
-        }
-
-        .password-strength-bar.weak {
-            background-color: #dc2626;
-            width: 33%;
-        }
-
-        .password-strength-bar.fair {
-            background-color: #f59e0b;
-            width: 66%;
-        }
-
-        .password-strength-bar.strong {
-            background-color: #16a34a;
-            width: 100%;
-        }
-
-        .strength-text {
-            font-size: 0.8rem;
-            margin-top: 0.25rem;
-            display: none;
-        }
-
-        .strength-text.show {
-            display: block;
-        }
-
-        .strength-text.weak {
-            color: #dc2626;
-        }
-
-        .strength-text.fair {
-            color: #f59e0b;
-        }
-
-        .strength-text.strong {
-            color: #16a34a;
-        }
-
-        .validation-icon {
-            position: absolute;
-            right: 1rem;
-            top: 2.5rem;
-            font-size: 1.2rem;
-            display: none;
-        }
-
-        .validation-icon.show {
-            display: block;
-        }
-
-        .validation-icon.valid {
-            color: #16a34a;
-        }
-
-        .validation-icon.invalid {
-            color: #dc2626;
-        }
-
-        .form-group {
-            position: relative;
-        }
-
-        .requirements-text {
-            font-size: 0.85rem;
-            color: #6b7280;
-            margin-top: 0.5rem;
-            display: none;
-        }
-
-        .requirements-text.show {
-            display: block;
-        }
-
-        .requirement {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            margin-bottom: 0.25rem;
-        }
-
-        .requirement-icon {
-            display: inline-block;
-            width: 4px;
-            height: 4px;
-            border-radius: 50%;
-            background-color: #d1d5db;
-        }
-
-        .requirement.met .requirement-icon {
-            background-color: #16a34a;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register – Cognitive Analysis</title>
+  <meta name="description" content="Create your account on the Cognitive Analysis Research-Grade Dashboard." />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="/static/css/auth.css" rel="stylesheet" />
 </head>
 <body>
-    <div class="register-container">
-        <div class="register-card">
-            <div class="register-header">
-                <h1><i class="bi bi-person-plus"></i></h1>
-                <h2>Create Account</h2>
-            </div>
-            
-            <div class="register-body">
-                {% with messages = get_flashed_messages(with_categories=true) %}
-                    {% if messages %}
-                        {% for category, message in messages %}
-                            <div class="alert alert-{{ 'danger' if category == 'danger' else 'success' }}">
-                                {{ message }}
-                            </div>
-                        {% endfor %}
-                    {% endif %}
-                {% endwith %}
-                
-                <form method="POST" id="registerForm" novalidate>
-                    <div class="form-group">
-                        <label class="form-label" for="full_name">
-                            <i class="bi bi-person"></i> Full Name
-                        </label>
-                        <input type="text" class="form-control" id="full_name" name="full_name" placeholder="Enter your full name" required>
-                        <span class="validation-icon" id="fullNameIcon"></span>
-                        <div class="error-message" id="fullNameError"></div>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label class="form-label" for="username">
-                            <i class="bi bi-person-circle"></i> Username
-                        </label>
-                        <input type="text" class="form-control" id="username" name="username" placeholder="Choose a username (3-20 characters)" required>
-                        <span class="validation-icon" id="usernameIcon"></span>
-                        <div class="error-message" id="usernameError"></div>
-                        <div class="requirements-text" id="usernameReq">
-                            <div class="requirement" id="usernameLengthReq">
-                                <span class="requirement-icon"></span>
-                                <span>3-20 characters</span>
-                            </div>
-                            <div class="requirement" id="usernameCharReq">
-                                <span class="requirement-icon"></span>
-                                <span>Letters, numbers, underscore, hyphen only</span>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label class="form-label" for="email">
-                            <i class="bi bi-envelope"></i> Email
-                        </label>
-                        <input type="email" class="form-control" id="email" name="email" placeholder="your.email@example.com" required>
-                        <span class="validation-icon" id="emailIcon"></span>
-                        <div class="error-message" id="emailError"></div>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label class="form-label" for="password">
-                            <i class="bi bi-lock"></i> Password
-                        </label>
-                        <input type="password" class="form-control" id="password" name="password" placeholder="Create a strong password" required>
-                        <span class="validation-icon" id="passwordIcon"></span>
-                        <div class="password-strength">
-                            <div class="password-strength-bar" id="strengthBar"></div>
-                        </div>
-                        <div class="strength-text" id="strengthText"></div>
-                        <div class="error-message" id="passwordError"></div>
-                        <div class="requirements-text show" id="passwordReq">
-                            <div class="requirement" id="passwordLengthReq">
-                                <span class="requirement-icon"></span>
-                                <span>At least 8 characters</span>
-                            </div>
-                            <div class="requirement" id="passwordUpperReq">
-                                <span class="requirement-icon"></span>
-                                <span>At least one uppercase letter (A-Z)</span>
-                            </div>
-                            <div class="requirement" id="passwordNumberReq">
-                                <span class="requirement-icon"></span>
-                                <span>At least one number (0-9)</span>
-                            </div>
-                            <div class="requirement" id="passwordSpecialReq">
-                                <span class="requirement-icon"></span>
-                                <span>At least one special character (!@#$%^&*)</span>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <button type="submit" class="btn-register" id="registerBtn">
-                        <i class="bi bi-check-lg"></i> Register
-                    </button>
-                </form>
-            </div>
-            
-            <div class="register-footer">
-                Already have an account? <a href="/login">Login here</a>
-            </div>
+  <!-- Ambient glow -->
+  <div class="ambient-glow-1"></div>
+  <div class="ambient-glow-2"></div>
+
+  <div class="auth-wrapper">
+    <!-- ====== LEFT PANEL ====== -->
+    <div class="auth-left">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="width:48px;height:48px;background:linear-gradient(135deg,#7C3AED,#2563EB);border-radius:14px;display:flex;align-items:center;justify-content:center;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
         </div>
+        <div>
+          <div style="font-weight:700;font-size:1.1rem;color:#fff;">Cognitive Analysis</div>
+          <div style="font-size:0.8rem;color:#c7c4d8;">Research-Grade Dashboard</div>
+        </div>
+      </div>
+
+      <div>
+        <h1 style="font-size:2.8rem;font-weight:800;line-height:1.1;color:#fff;margin:0;">Unlock the Power of<br><span class="heading" style="font-size:2.8rem;">Cognitive Insights</span></h1>
+      </div>
+
+      <p class="description">Join researchers and analysts worldwide in advancing cognitive performance studies with our intelligent analytics platform.</p>
+
+      <div style="width:60px;height:4px;background:linear-gradient(90deg,#7C3AED,#2563EB);border-radius:2px;"></div>
+
+      <div class="features">
+        <div class="feature-card">
+          <div class="icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+          </div>
+          <div>
+            <div class="title">Data-Driven Insights</div>
+            <div class="desc">Transform raw data into meaningful cognitive insights</div>
+          </div>
+        </div>
+        <div class="feature-card">
+          <div class="icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          </div>
+          <div>
+            <div class="title">Secure & Reliable</div>
+            <div class="desc">Enterprise-grade security for your research data</div>
+          </div>
+        </div>
+        <div class="feature-card">
+          <div class="icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+          </div>
+          <div>
+            <div class="title">AI-Powered Analytics</div>
+            <div class="desc">Advanced algorithms for superior analysis accuracy</div>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <script>
-        // Validation patterns and rules
-        const validationRules = {
-            fullName: {
-                pattern: /^[a-zA-Z\s'-]{2,100}$/,
-                minLength: 2,
-                maxLength: 100,
-                messages: {
-                    empty: 'Full name is required',
-                    invalid: 'Full name can only contain letters, spaces, hyphens, and apostrophes',
-                    short: 'Full name must be at least 2 characters',
-                    long: 'Full name cannot exceed 100 characters'
-                }
-            },
-            username: {
-                pattern: /^[a-zA-Z0-9_-]{3,20}$/,
-                minLength: 3,
-                maxLength: 20,
-                messages: {
-                    empty: 'Username is required',
-                    invalid: 'Username can only contain letters, numbers, underscores, and hyphens',
-                    short: 'Username must be at least 3 characters',
-                    long: 'Username cannot exceed 20 characters'
-                }
-            },
-            email: {
-                pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                messages: {
-                    empty: 'Email is required',
-                    invalid: 'Please enter a valid email address',
-                    duplicate: 'This email is already registered'
-                }
-            },
-            password: {
-                minLength: 8,
-                requireUppercase: true,
-                requireNumber: true,
-                requireSpecial: true,
-                messages: {
-                    empty: 'Password is required',
-                    short: 'Password must be at least 8 characters',
-                    uppercase: 'Password must contain at least one uppercase letter',
-                    number: 'Password must contain at least one number',
-                    special: 'Password must contain at least one special character (!@#$%^&*)'
-                }
-            }
-        };
+    <!-- ====== RIGHT PANEL ====== -->
+    <div class="auth-right">
+      <div class="auth-card" style="background:#fff;color:#1E2A38;">
+        <!-- Top icon -->
+        <div class="top-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+        </div>
 
-        // Validation functions
-        const validators = {
-            fullName: (value) => {
-                if (!value.trim()) return { valid: false, error: 'Full name is required' };
-                if (value.length < validationRules.fullName.minLength) 
-                    return { valid: false, error: validationRules.fullName.messages.short };
-                if (value.length > validationRules.fullName.maxLength) 
-                    return { valid: false, error: validationRules.fullName.messages.long };
-                if (!validationRules.fullName.pattern.test(value)) 
-                    return { valid: false, error: validationRules.fullName.messages.invalid };
-                return { valid: true };
-            },
+        <h2 style="color:#1E2A38;">Create Account</h2>
+        <p class="subtitle" style="color:#6B7280;">Start your journey with Cognitive Analysis</p>
+        <div style="width:40px;height:3px;background:linear-gradient(90deg,#7C3AED,#2563EB);border-radius:2px;margin:0 auto 24px;"></div>
 
-            username: (value) => {
-                if (!value.trim()) return { valid: false, error: 'Username is required' };
-                if (value.length < validationRules.username.minLength) 
-                    return { valid: false, error: validationRules.username.messages.short };
-                if (value.length > validationRules.username.maxLength) 
-                    return { valid: false, error: validationRules.username.messages.long };
-                if (!validationRules.username.pattern.test(value)) 
-                    return { valid: false, error: validationRules.username.messages.invalid };
-                return { valid: true };
-            },
+        <!-- Flash messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div style="padding:10px 14px;border-radius:10px;margin-bottom:16px;font-size:0.9rem;
+                {% if category == 'danger' %}background:#FEE2E2;color:#991B1B;border:1px solid #FECACA;
+                {% elif category == 'success' %}background:#D1FAE5;color:#065F46;border:1px solid #A7F3D0;
+                {% else %}background:#DBEAFE;color:#1E40AF;border:1px solid #BFDBFE;{% endif %}">
+                {{ message }}
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
 
-            email: (value) => {
-                if (!value.trim()) return { valid: false, error: 'Email is required' };
-                const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                if (!emailPattern.test(value)) 
-                    return { valid: false, error: validationRules.email.messages.invalid };
-                return { valid: true };
-            },
+        <form id="register-form" method="POST" action="/register">
+          <!-- Full Name -->
+          <div class="form-group">
+            <label style="color:#1E2A38;display:flex;align-items:center;gap:6px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              Full Name
+            </label>
+            <div class="input-wrapper">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              <input type="text" name="full_name" id="full_name" placeholder="Enter your full name" required style="background:#F9FAFB;border:1px solid #E5E7EB;color:#1E2A38;" />
+            </div>
+          </div>
 
-            password: (value) => {
-                if (!value) return { valid: false, error: 'Password is required' };
-                
-                const requirements = {
-                    length: value.length >= validationRules.password.minLength,
-                    uppercase: /[A-Z]/.test(value),
-                    number: /\d/.test(value),
-                    special: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(value)
-                };
+          <!-- Username -->
+          <div class="form-group">
+            <label style="color:#1E2A38;display:flex;align-items:center;gap:6px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M14.31 8l5.74 9.94M9.69 8h11.48M7.38 12l5.74-9.94M9.69 16L3.95 6.06M14.31 16H2.83M16.62 12l-5.74 9.94"></path></svg>
+              Username
+            </label>
+            <div class="input-wrapper">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide"><circle cx="12" cy="5" r="3"></circle><line x1="12" y1="22" x2="12" y2="8"></line><path d="M5 12H2a10 10 0 0 0 20 0h-3"></path></svg>
+              <input type="text" name="username" id="username" placeholder="Choose a username (3-20 characters)" required minlength="3" maxlength="20" style="background:#F9FAFB;border:1px solid #E5E7EB;color:#1E2A38;" />
+            </div>
+          </div>
 
-                if (!requirements.length) 
-                    return { valid: false, error: validationRules.password.messages.short };
-                if (!requirements.uppercase) 
-                    return { valid: false, error: validationRules.password.messages.uppercase };
-                if (!requirements.number) 
-                    return { valid: false, error: validationRules.password.messages.number };
-                if (!requirements.special) 
-                    return { valid: false, error: validationRules.password.messages.special };
+          <!-- Email -->
+          <div class="form-group">
+            <label style="color:#1E2A38;display:flex;align-items:center;gap:6px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+              Email
+            </label>
+            <div class="input-wrapper">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+              <input type="email" name="email" id="email" placeholder="your.email@example.com" required style="background:#F9FAFB;border:1px solid #E5E7EB;color:#1E2A38;" />
+            </div>
+          </div>
 
-                return { valid: true, requirements };
-            }
-        };
+          <!-- Password -->
+          <div class="form-group">
+            <label style="color:#1E2A38;display:flex;align-items:center;gap:6px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              Password
+            </label>
+            <div class="input-wrapper">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              <input type="password" name="password" id="password" placeholder="Create a strong password" required minlength="8" oninput="checkStrength(this.value)" style="background:#F9FAFB;border:1px solid #E5E7EB;color:#1E2A38;" />
+              <button type="button" onclick="togglePassword(this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#9CA3AF;padding:0;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+              </button>
+            </div>
 
-        // Password strength indicator
-        function updatePasswordStrength(password) {
-            const strengthBar = document.getElementById('strengthBar');
-            const strengthText = document.getElementById('strengthText');
-            
-            if (!password) {
-                strengthBar.className = 'password-strength-bar';
-                strengthText.classList.remove('show');
-                return;
-            }
+            <!-- Strength bar -->
+            <div style="display:flex;gap:4px;margin-top:8px;" id="strength-bars">
+              <div style="flex:1;height:4px;border-radius:2px;background:#E5E7EB;" id="bar1"></div>
+              <div style="flex:1;height:4px;border-radius:2px;background:#E5E7EB;" id="bar2"></div>
+              <div style="flex:1;height:4px;border-radius:2px;background:#E5E7EB;" id="bar3"></div>
+              <div style="flex:1;height:4px;border-radius:2px;background:#E5E7EB;" id="bar4"></div>
+            </div>
+            <div id="strength-text" style="font-size:0.8rem;margin-top:4px;color:#9CA3AF;">
+              Password strength: <span id="strength-label">—</span>
+            </div>
 
-            let strength = 0;
-            if (password.length >= 8) strength++;
-            if (password.length >= 12) strength++;
-            if (/[a-z]/.test(password) && /[A-Z]/.test(password)) strength++;
-            if (/\d/.test(password)) strength++;
-            if (/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) strength++;
+            <!-- Requirements checklist -->
+            <div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:0.8rem;" id="req-list">
+              <div class="req-item" id="req-length" style="display:flex;align-items:center;gap:4px;color:#9CA3AF;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                At least 8 characters
+              </div>
+              <div class="req-item" id="req-number" style="display:flex;align-items:center;gap:4px;color:#9CA3AF;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                At least one number (0-9)
+              </div>
+              <div class="req-item" id="req-upper" style="display:flex;align-items:center;gap:4px;color:#9CA3AF;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                At least one uppercase letter (A-Z)
+              </div>
+              <div class="req-item" id="req-special" style="display:flex;align-items:center;gap:4px;color:#9CA3AF;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                At least one special character (!@#$%^&*)
+              </div>
+            </div>
+          </div>
 
-            strengthText.classList.add('show');
-            
-            if (strength <= 2) {
-                strengthBar.className = 'password-strength-bar weak';
-                strengthText.className = 'strength-text show weak';
-                strengthText.textContent = 'Weak password';
-            } else if (strength <= 3) {
-                strengthBar.className = 'password-strength-bar fair';
-                strengthText.className = 'strength-text show fair';
-                strengthText.textContent = 'Fair password';
-            } else {
-                strengthBar.className = 'password-strength-bar strong';
-                strengthText.className = 'strength-text show strong';
-                strengthText.textContent = 'Strong password';
-            }
-        }
+          <!-- Create Account button -->
+          <button type="submit" class="btn-primary" style="margin-top:8px;margin-bottom:16px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+            Create Account
+          </button>
+        </form>
 
-        // Update password requirements
-        function updatePasswordRequirements(password) {
-            const requirements = {
-                length: password.length >= 8,
-                uppercase: /[A-Z]/.test(password),
-                number: /\d/.test(password),
-                special: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)
-            };
+        <div class="bottom-link" style="color:#6B7280;">
+          Already have an account? <a href="/login" style="color:#7C3AED;">Sign in here</a>
+        </div>
+      </div>
+    </div>
+  </div>
 
-            const elements = {
-                length: 'passwordLengthReq',
-                uppercase: 'passwordUpperReq',
-                number: 'passwordNumberReq',
-                special: 'passwordSpecialReq'
-            };
+  <script>
+    // Toggle password visibility
+    function togglePassword(btn) {
+      const input = btn.parentElement.querySelector('input');
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+      } else {
+        input.type = 'password';
+        btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+      }
+    }
 
-            Object.entries(requirements).forEach(([key, met]) => {
-                const elem = document.getElementById(elements[key]);
-                if (met) {
-                    elem.classList.add('met');
-                } else {
-                    elem.classList.remove('met');
-                }
-            });
-        }
+    // Password strength checker
+    function checkStrength(pw) {
+      const hasLength = pw.length >= 8;
+      const hasUpper = /[A-Z]/.test(pw);
+      const hasNumber = /\d/.test(pw);
+      const hasSpecial = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(pw);
 
-        // Display validation error
-        function showError(inputId, errorId, iconId, message) {
-            const input = document.getElementById(inputId);
-            const errorEl = document.getElementById(errorId);
-            const iconEl = document.getElementById(iconId);
+      const met = [hasLength, hasUpper, hasNumber, hasSpecial].filter(Boolean).length;
 
-            input.classList.remove('is-valid');
-            input.classList.add('is-invalid');
-            errorEl.textContent = message;
-            errorEl.classList.add('show');
+      // Update requirement items
+      setReq('req-length', hasLength);
+      setReq('req-upper', hasUpper);
+      setReq('req-number', hasNumber);
+      setReq('req-special', hasSpecial);
 
-            if (iconEl) {
-                iconEl.classList.add('show', 'invalid');
-                iconEl.classList.remove('valid');
-                iconEl.innerHTML = '<i class="bi bi-x-circle-fill"></i>';
-            }
-        }
+      // Update bars
+      const colors = ['#EF4444', '#F59E0B', '#38BDF8', '#10B981'];
+      const labels = ['Too weak', 'Fair', 'Good', 'Strong'];
+      const labelColors = ['#EF4444', '#F59E0B', '#38BDF8', '#10B981'];
 
-        // Display validation success
-        function showSuccess(inputId, errorId, iconId) {
-            const input = document.getElementById(inputId);
-            const errorEl = document.getElementById(errorId);
-            const iconEl = document.getElementById(iconId);
+      for (let i = 1; i <= 4; i++) {
+        const bar = document.getElementById('bar' + i);
+        bar.style.background = i <= met ? colors[met - 1] : '#E5E7EB';
+        bar.style.transition = 'background 0.3s';
+      }
 
-            input.classList.remove('is-invalid');
-            input.classList.add('is-valid');
-            errorEl.classList.remove('show');
+      const label = document.getElementById('strength-label');
+      if (pw.length === 0) {
+        label.textContent = '—';
+        label.style.color = '#9CA3AF';
+      } else {
+        label.textContent = labels[met - 1] || 'Too weak';
+        label.style.color = labelColors[met - 1] || '#EF4444';
+        label.style.fontWeight = '700';
+      }
+    }
 
-            if (iconEl) {
-                iconEl.classList.add('show', 'valid');
-                iconEl.classList.remove('invalid');
-                iconEl.innerHTML = '<i class="bi bi-check-circle-fill"></i>';
-            }
-        }
-
-        // Clear validation
-        function clearValidation(inputId, errorId, iconId) {
-            const input = document.getElementById(inputId);
-            const errorEl = document.getElementById(errorId);
-            const iconEl = document.getElementById(iconId);
-
-            input.classList.remove('is-invalid', 'is-valid');
-            errorEl.classList.remove('show');
-            if (iconEl) iconEl.classList.remove('show');
-        }
-
-        // Event listeners
-        document.getElementById('full_name').addEventListener('blur', function() {
-            const result = validators.fullName(this.value);
-            if (this.value && !result.valid) {
-                showError('full_name', 'fullNameError', 'fullNameIcon', result.error);
-            } else if (this.value && result.valid) {
-                showSuccess('full_name', 'fullNameError', 'fullNameIcon');
-            } else {
-                clearValidation('full_name', 'fullNameError', 'fullNameIcon');
-            }
-        });
-
-        document.getElementById('username').addEventListener('blur', function() {
-            const result = validators.username(this.value);
-            if (this.value && !result.valid) {
-                showError('username', 'usernameError', 'usernameIcon', result.error);
-                document.getElementById('usernameReq').classList.add('show');
-            } else if (this.value && result.valid) {
-                showSuccess('username', 'usernameError', 'usernameIcon');
-                document.getElementById('usernameReq').classList.remove('show');
-            } else {
-                clearValidation('username', 'usernameError', 'usernameIcon');
-            }
-        });
-
-        document.getElementById('username').addEventListener('input', function() {
-            const elem = document.getElementById('usernameReq');
-            if (this.value) {
-                elem.classList.add('show');
-                // Update username requirements visual feedback
-                const lengthReq = document.getElementById('usernameLengthReq');
-                const charReq = document.getElementById('usernameCharReq');
-                
-                if (this.value.length >= 3 && this.value.length <= 20) {
-                    lengthReq.classList.add('met');
-                } else {
-                    lengthReq.classList.remove('met');
-                }
-
-                if (/^[a-zA-Z0-9_-]*$/.test(this.value)) {
-                    charReq.classList.add('met');
-                } else {
-                    charReq.classList.remove('met');
-                }
-            } else {
-                elem.classList.remove('show');
-            }
-        });
-
-        document.getElementById('email').addEventListener('blur', function() {
-            const result = validators.email(this.value);
-            if (this.value && !result.valid) {
-                showError('email', 'emailError', 'emailIcon', result.error);
-            } else if (this.value && result.valid) {
-                showSuccess('email', 'emailError', 'emailIcon');
-            } else {
-                clearValidation('email', 'emailError', 'emailIcon');
-            }
-        });
-
-        document.getElementById('password').addEventListener('input', function() {
-            updatePasswordStrength(this.value);
-            updatePasswordRequirements(this.value);
-        });
-
-        document.getElementById('password').addEventListener('blur', function() {
-            const result = validators.password(this.value);
-            if (this.value && !result.valid) {
-                showError('password', 'passwordError', 'passwordIcon', result.error);
-            } else if (this.value && result.valid) {
-                showSuccess('password', 'passwordError', 'passwordIcon');
-            } else {
-                clearValidation('password', 'passwordError', 'passwordIcon');
-            }
-        });
-
-        // Form submission
-        document.getElementById('registerForm').addEventListener('submit', function(e) {
-            e.preventDefault();
-
-            const fullName = document.getElementById('full_name').value;
-            const username = document.getElementById('username').value;
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
-
-            let isValid = true;
-
-            // Validate all fields
-            const fullNameResult = validators.fullName(fullName);
-            if (!fullNameResult.valid) {
-                showError('full_name', 'fullNameError', 'fullNameIcon', fullNameResult.error);
-                isValid = false;
-            }
-
-            const usernameResult = validators.username(username);
-            if (!usernameResult.valid) {
-                showError('username', 'usernameError', 'usernameIcon', usernameResult.error);
-                isValid = false;
-            }
-
-            const emailResult = validators.email(email);
-            if (!emailResult.valid) {
-                showError('email', 'emailError', 'emailIcon', emailResult.error);
-                isValid = false;
-            }
-
-            const passwordResult = validators.password(password);
-            if (!passwordResult.valid) {
-                showError('password', 'passwordError', 'passwordIcon', passwordResult.error);
-                isValid = false;
-            }
-
-            if (isValid) {
-                this.submit();
-            }
-        });
-    </script>
+    function setReq(id, isMet) {
+      const el = document.getElementById(id);
+      el.style.color = isMet ? '#10B981' : '#9CA3AF';
+    }
+  </script>
+</body>
+</html>
