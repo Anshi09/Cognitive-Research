@@ -16,10 +16,21 @@ Run: python app.py
 
 from flask import Flask, render_template, request, redirect, url_for, flash, session, jsonify, send_file
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 from datetime import datetime
+try:
+    from dotenv import load_dotenv
+except ImportError:
+    load_dotenv = None
+import logging
 import os
+import shutil
+import tempfile
+import threading
 try:
     import pandas as pd
 except ImportError:
@@ -30,16 +41,88 @@ import json
 import io
 import re
 
+# ==================== ENVIRONMENT & LOGGING ====================
+
+if load_dotenv:
+    load_dotenv()
+
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s [%(levelname)s] %(name)s: %(message)s'
+)
+logger = logging.getLogger(__name__)
+
+IS_VERCEL = bool(os.environ.get('VERCEL') or os.environ.get('VERCEL_ENV'))
+
 # ==================== FLASK APP INITIALIZATION ====================
 
 app = Flask(__name__)
-app.config['SECRET_KEY'] = secrets.token_hex(32)
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///cogn_system.db'
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024
-app.config['UPLOAD_FOLDER'] = os.path.abspath(os.path.join(os.path.dirname(__file__), 'uploads'))
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
-os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+secret_key = os.environ.get('SECRET_KEY')
+if not secret_key:
+    if IS_VERCEL:
+        logger.error(
+            "SECRET_KEY environment variable is not set on Vercel! "
+            "Sessions and flash messages will break across serverless instances until SECRET_KEY is configured."
+        )
+        secret_key = 'vercel-missing-secret-key-configure-in-settings'
+    else:
+        secret_key = os.environ.get('FLASK_DEV_SECRET_KEY', 'dev-secret-key-change-in-production')
+        logger.warning("SECRET_KEY not set; using local development fallback key.")
+
+app.config['SECRET_KEY'] = secret_key
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.config['SESSION_COOKIE_SECURE'] = IS_VERCEL
+
+def _resolve_database_uri():
+    """Resolve database URI for production (Postgres) or local development (SQLite)."""
+    db_url = (
+        os.environ.get('DATABASE_URL')
+        or os.environ.get('POSTGRES_URL')
+        or os.environ.get('POSTGRES_PRISMA_URL')
+        or os.environ.get('SQLALCHEMY_DATABASE_URI')
+    )
+    if db_url:
+        # SQLAlchemy 2.x requires 'postgresql://' instead of legacy 'postgres://'
+        if db_url.startswith('postgres://'):
+            db_url = db_url.replace('postgres://', 'postgresql://', 1)
+        return db_url
+
+    if IS_VERCEL:
+        logger.error(
+            "DATABASE_URL is not set on Vercel! Falling back to ephemeral /tmp/cogn_system.db. "
+            "Registered users will NOT persist across cold starts; configure a hosted Postgres DATABASE_URL."
+        )
+        tmp_db = os.path.join(tempfile.gettempdir(), 'cogn_system.db')
+        bundled_db = os.path.join(os.path.dirname(__file__), 'instance', 'cogn_system.db')
+        if not os.path.exists(tmp_db) and os.path.exists(bundled_db):
+            try:
+                shutil.copy2(bundled_db, tmp_db)
+            except Exception as copy_err:
+                logger.error("Failed to copy bundled SQLite DB to temp dir: %s", copy_err)
+        return f'sqlite:///{tmp_db}'
+
+    return 'sqlite:///cogn_system.db'
+
+database_uri = _resolve_database_uri()
+app.config['SQLALCHEMY_DATABASE_URI'] = database_uri
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+    'pool_pre_ping': True,
+    'pool_recycle': 300,
+}
+app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024
+
+default_upload_dir = os.path.join(tempfile.gettempdir(), 'uploads') if IS_VERCEL else os.path.abspath(os.path.join(os.path.dirname(__file__), 'uploads'))
+app.config['UPLOAD_FOLDER'] = os.environ.get('UPLOAD_FOLDER', default_upload_dir)
+
+try:
+    os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+except OSError as dir_err:
+    logger.warning("Could not create UPLOAD_FOLDER (%s): %s", app.config['UPLOAD_FOLDER'], dir_err)
+
 db = SQLAlchemy(app)
 
 # ==================== DATABASE MODELS ====================
@@ -51,7 +134,7 @@ class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
-    password_hash = db.Column(db.String(200), nullable=False)
+    password_hash = db.Column(db.String(255), nullable=False)
     full_name = db.Column(db.String(100), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     last_login = db.Column(db.DateTime)
@@ -71,7 +154,7 @@ class Admin(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
-    password_hash = db.Column(db.String(200), nullable=False)
+    password_hash = db.Column(db.String(255), nullable=False)
     full_name = db.Column(db.String(100), nullable=False)
     role = db.Column(db.String(50), default='admin')
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
@@ -398,23 +481,52 @@ def compute_technical_from_normalized(df):
 
 # ==================== DATABASE INITIALIZATION ====================
 
+_db_init_lock = threading.Lock()
+_db_initialized = False
+
+
 def init_db():
-    """Initialize database"""
-    with app.app_context():
-        db.create_all()
-        
-        admin = Admin.query.filter_by(username='admin').first()
-        if not admin:
-            admin = Admin(
-                username='admin',
-                email='admin@research.local',
-                full_name='Research Administrator',
-                role='super_admin'
-            )
-            admin.set_password('admin@2024')
-            db.session.add(admin)
-            db.session.commit()
-            print("✓ Default admin created: username=admin, password=admin@2024")
+    """Initialize database schema and default admin account."""
+    global _db_initialized
+    try:
+        with app.app_context():
+            db.create_all()
+
+            admin = Admin.query.filter_by(username='admin').first()
+            if not admin:
+                default_admin_password = os.environ.get('DEFAULT_ADMIN_PASSWORD', 'admin@2024')
+                admin = Admin(
+                    username='admin',
+                    email='admin@research.local',
+                    full_name='Research Administrator',
+                    role='super_admin'
+                )
+                admin.set_password(default_admin_password)
+                db.session.add(admin)
+                db.session.commit()
+                logger.info("Default admin account created (username=admin).")
+            _db_initialized = True
+    except Exception as exc:
+        logger.error("Database initialization failed: %s", exc, exc_info=True)
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        raise
+
+
+@app.before_request
+def ensure_db_initialized():
+    """Ensure tables exist in serverless environments where __main__ is skipped."""
+    global _db_initialized
+    if _db_initialized or request.endpoint == 'static':
+        return
+    with _db_init_lock:
+        if not _db_initialized:
+            try:
+                init_db()
+            except Exception as exc:
+                logger.error("Lazy DB initialization error before request %s: %s", request.path, exc, exc_info=True)
 
 
 # ==================== DATA LOADING HELPERS ====================
@@ -456,35 +568,44 @@ def index():
 def login():
     """Unified login page"""
     if request.method == 'POST':
-        username = request.form.get('username')
-        password = request.form.get('password')
+        username = request.form.get('username', '').strip()
+        password = request.form.get('password', '')
         user_type = request.form.get('user_type', 'user')
-        
-        if user_type == 'admin':
-            admin = Admin.query.filter_by(username=username).first()
-            if admin and admin.check_password(password) and admin.is_active:
-                session['user_id'] = admin.id
-                session['username'] = admin.username
-                session['user_type'] = 'admin'
-                admin.last_login = datetime.utcnow()
-                db.session.commit()
-                flash(f'Welcome {admin.full_name}!', 'success')
-                return redirect(url_for('admin_dashboard'))
+
+        try:
+            if user_type == 'admin':
+                admin = Admin.query.filter_by(username=username).first()
+                if admin and admin.check_password(password) and admin.is_active:
+                    session['user_id'] = admin.id
+                    session['username'] = admin.username
+                    session['user_type'] = 'admin'
+                    admin.last_login = datetime.utcnow()
+                    db.session.commit()
+                    flash(f'Welcome {admin.full_name}!', 'success')
+                    return redirect(url_for('admin_dashboard'))
+                else:
+                    flash('Invalid admin credentials', 'danger')
             else:
-                flash('Invalid admin credentials', 'danger')
-        else:
-            user = User.query.filter_by(username=username).first()
-            if user and user.check_password(password) and user.is_active:
-                session['user_id'] = user.id
-                session['username'] = user.username
-                session['user_type'] = 'user'
-                user.last_login = datetime.utcnow()
-                db.session.commit()
-                flash(f'Welcome {user.full_name}!', 'success')
-                return redirect(url_for('user_dashboard'))
-            else:
-                flash('Invalid user credentials', 'danger')
-    
+                user = User.query.filter_by(username=username).first()
+                if user and user.check_password(password) and user.is_active:
+                    session['user_id'] = user.id
+                    session['username'] = user.username
+                    session['user_type'] = 'user'
+                    user.last_login = datetime.utcnow()
+                    db.session.commit()
+                    flash(f'Welcome {user.full_name}!', 'success')
+                    return redirect(url_for('user_dashboard'))
+                else:
+                    flash('Invalid user credentials', 'danger')
+        except SQLAlchemyError as db_err:
+            db.session.rollback()
+            logger.error("Database error during login for username=%s: %s", username, db_err, exc_info=True)
+            flash('Unable to reach database. Please try again shortly.', 'danger')
+        except Exception as exc:
+            db.session.rollback()
+            logger.error("Unexpected error during login for username=%s: %s", username, exc, exc_info=True)
+            flash('An unexpected error occurred during login.', 'danger')
+
     return render_template('login.html')
 
 
@@ -493,7 +614,7 @@ def register():
     """User registration with comprehensive validation"""
     if request.method == 'POST':
         username = request.form.get('username', '').strip()
-        email = request.form.get('email', '').strip()
+        email = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '')
         full_name = request.form.get('full_name', '').strip()
         
@@ -532,11 +653,6 @@ def register():
             flash('Username can only contain letters, numbers, underscores, and hyphens', 'danger')
             return redirect(url_for('register'))
         
-        # Check username uniqueness
-        if User.query.filter_by(username=username).first():
-            flash('Username already exists. Please choose a different username', 'danger')
-            return redirect(url_for('register'))
-        
         # ==================== EMAIL VALIDATION ====================
         if not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", email):
             flash('Please enter a valid email address', 'danger')
@@ -544,11 +660,6 @@ def register():
         
         if len(email) > 120:
             flash('Email address is too long', 'danger')
-            return redirect(url_for('register'))
-        
-        # Check email uniqueness
-        if User.query.filter_by(email=email).first():
-            flash('This email address is already registered. Please use a different email or login', 'danger')
             return redirect(url_for('register'))
         
         # ==================== PASSWORD VALIDATION ====================
@@ -581,17 +692,37 @@ def register():
             flash('This password is too common. Please choose a stronger password', 'danger')
             return redirect(url_for('register'))
         
-        # ==================== USER CREATION ====================
+        # ==================== DUPLICATE CHECK & USER CREATION ====================
         try:
+            if User.query.filter(func.lower(User.username) == username.lower()).first():
+                flash('Username already exists. Please choose a different username', 'danger')
+                return redirect(url_for('register'))
+
+            if User.query.filter(func.lower(User.email) == email).first():
+                flash('This email address is already registered. Please use a different email or login', 'danger')
+                return redirect(url_for('register'))
+
             user = User(username=username, email=email, full_name=full_name)
             user.set_password(password)
             db.session.add(user)
             db.session.commit()
-            
+            logger.info("Registered new user: username=%s email=%s", username, email)
+
             flash('Registration successful! Please login with your credentials.', 'success')
             return redirect(url_for('login'))
-        except Exception as e:
+        except IntegrityError as integrity_err:
             db.session.rollback()
+            logger.warning("Duplicate registration conflict for username=%s email=%s: %s", username, email, integrity_err)
+            flash('Username or email is already registered.', 'danger')
+            return redirect(url_for('register'))
+        except SQLAlchemyError as db_err:
+            db.session.rollback()
+            logger.error("Database error during registration for username=%s email=%s: %s", username, email, db_err, exc_info=True)
+            flash('Database error during registration. Please try again later.', 'danger')
+            return redirect(url_for('register'))
+        except Exception as exc:
+            db.session.rollback()
+            logger.error("Unexpected error during registration for username=%s email=%s: %s", username, email, exc, exc_info=True)
             flash('An error occurred during registration. Please try again.', 'danger')
             return redirect(url_for('register'))
     
@@ -2105,6 +2236,7 @@ def not_found(e):
 
 @app.errorhandler(500)
 def error(e):
+    logger.error("Unhandled 500 error on %s: %s", request.path, e, exc_info=True)
     return render_template('500.html'), 500
 
 
